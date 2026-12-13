@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>시험 기간 공부 계획표</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="top-header">
+      <div class="title-group">
+        <div class="eyebrow">Exam Study Planner</div>
+        <h1>시험 기간 공부 계획표</h1>
+        <p>시험 일정, 과목별 진도율, 일별 공부 달력과 집중 타이머를 한 화면에서 관리합니다.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn" id="themeToggleBtn">다크 모드</button>
+        <button type="button" class="btn" id="exportBtn">JSON 백업</button>
+        <button type="button" class="btn" id="importBtn">불러오기</button>
+        <input type="file" id="importFileInput" accept=".json" />
+      </div>
+    </header>
+
+    <section class="top-grid">
+      <div class="card">
+        <div class="card-label">
+          <span>시험 D-Day</span>
+          <span class="meta-tag" id="examDateLabel"></span>
+        </div>
+        <div class="dday-value" id="ddayDisplay">D-7</div>
+        <div class="dday-cheer" id="ddayCheer">오늘 계획을 차분히 마무리하세요.</div>
+        <input type="date" id="examDateInput" class="dday-input" aria-label="시험 날짜 선택" />
+      </div>
+
+      <div class="card">
+        <div class="card-label">
+          <span>전체 진도율</span>
+          <span class="meta-tag" id="planCountLabel">0 / 0 완료</span>
+        </div>
+        <div class="progress-percent" id="progressPercent">0%</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="sub-text" id="totalGoalLabel">총 목표 시간: 0분</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">
+          <span>뽀모도로 타이머 (25분)</span>
+          <span class="meta-tag" id="timerStatus">대기 중</span>
+        </div>
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        <div class="timer-bar-track">
+          <div class="timer-bar-fill" id="timerBarFill"></div>
+        </div>
+        <div class="timer-controls">
+          <button type="button" class="btn btn-primary" id="timerStartBtn">시작</button>
+          <button type="button" class="btn" id="timerPauseBtn">일시정지</button>
+          <button type="button" class="btn" id="timerResetBtn">초기화</button>
+        </div>
+        <div class="sub-text" id="studyLogLabel">누적 집중 시간: 0분</div>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <section class="card">
+        <h2 class="section-title">새 공부 계획 추가</h2>
+        <form id="planForm">
+          <div class="form-group">
+            <label for="subjectInput">과목명</label>
+            <input type="text" id="subjectInput" class="form-control" placeholder="예: 자료구조, 미적분학, 운영체제" required />
+          </div>
+
+          <div class="form-group">
+            <label for="contentInput">공부 내용</label>
+            <input type="text" id="contentInput" class="form-control" placeholder="예: 기출문제 2회분 풀이 및 오답 정리" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="dateInput">공부 날짜</label>
+              <input type="date" id="dateInput" class="form-control" required />
+            </div>
+
+            <div class="form-group">
+              <label for="minutesInput">목표 시간(분)</label>
+              <input type="number" id="minutesInput" class="form-control" min="5" max="600" value="50" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="prioritySelect">우선순위</label>
+            <select id="prioritySelect" class="form-control">
+              <option value="high">높음</option>
+              <option value="medium" selected>보통</option>
+              <option value="low">낮음</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-primary submit-btn">계획 추가하기</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="toolbar">
+          <div class="filter-tabs" id="statusFilterGroup">
+            <button type="button" class="tab-btn active" data-filter="all">전체</button>
+            <button type="button" class="tab-btn" data-filter="active">진행 중</button>
+            <button type="button" class="tab-btn" data-filter="done">완료</button>
+          </div>
+
+          <div class="sort-controls">
+            <select id="priorityFilter" aria-label="우선순위 필터">
+              <option value="all">우선순위 전체</option>
+              <option value="high">높음만</option>
+              <option value="medium">보통만</option>
+              <option value="low">낮음만</option>
+            </select>
+            <select id="sortSelect" aria-label="정렬 기준">
+              <option value="date">날짜순</option>
+              <option value="priority">우선순위순</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="date-filter-banner" id="dateFilterBanner">
+          <span id="dateFilterText"></span>
+          <button type="button" class="btn btn-sm" id="clearDateFilterBtn">전체 날짜 보기</button>
+        </div>
+
+        <div class="plan-list" id="planList"></div>
+        <div class="subject-summary" id="subjectSummary"></div>
+      </section>
+    </main>
+
+    <section class="card" aria-label="월간 공부 달력">
+      <div class="calendar-header">
+        <div class="calendar-title-wrap">
+          <h2>월간 공부 달력</h2>
+          <span class="meta-tag" id="monthStudySummary">이번 달 총 0.0시간</span>
+        </div>
+        <div class="calendar-nav">
+          <button type="button" class="btn btn-sm" id="prevMonthBtn">이전 달</button>
+          <span class="calendar-month-label" id="calendarMonthLabel"></span>
+          <button type="button" class="btn btn-sm" id="nextMonthBtn">다음 달</button>
+        </div>
+      </div>
+
+      <div class="calendar-weekdays">
+        <div class="weekday-cell">일</div>
+        <div class="weekday-cell">월</div>
+        <div class="weekday-cell">화</div>
+        <div class="weekday-cell">수</div>
+        <div class="weekday-cell">목</div>
+        <div class="weekday-cell">금</div>
+        <div class="weekday-cell">토</div>
+      </div>
+
+      <div class="calendar-grid" id="calendarGrid"></div>
+
+      <div class="calendar-footer">
+        <span>날짜를 클릭하면 해당 날짜의 공부 계획만 모아 볼 수 있습니다.</span>
+        <div class="cal-legend">
+          <span>공부량</span>
+          <span class="legend-box" style="background-color: var(--surface);"></span>
+          <span class="legend-box" style="background-color: var(--cal-lvl1);"></span>
+          <span class="legend-box" style="background-color: var(--cal-lvl2);"></span>
+          <span class="legend-box" style="background-color: var(--cal-lvl3);"></span>
+          <span>많음</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
