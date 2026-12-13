@@ -1,5 +1,4 @@
 const STORAGE_KEY = "exam_study_planner_data_v1";
-const POMODORO_SECONDS = 25 * 60;
 
 function getTodayString(offsetDays) {
   const d = new Date();
@@ -20,7 +19,7 @@ function formatHoursText(minutes) {
 const defaultState = {
   examDate: getTodayString(7),
   theme: "light",
-  focusedMinutes: 0,
+  subjectStudySeconds: {},
   plans: [
     {
       id: 1,
@@ -62,7 +61,8 @@ const nowDate = new Date();
 let calYear = nowDate.getFullYear();
 let calMonth = nowDate.getMonth();
 
-let remainingSeconds = POMODORO_SECONDS;
+let selectedTimerSubject = "";
+let sessionSeconds = 0;
 let timerId = null;
 let toastTimer = null;
 
@@ -81,13 +81,14 @@ const progressPercent = document.getElementById("progressPercent");
 const progressFill = document.getElementById("progressFill");
 const totalGoalLabel = document.getElementById("totalGoalLabel");
 
+const timerSubjectSelect = document.getElementById("timerSubjectSelect");
 const timerDisplay = document.getElementById("timerDisplay");
-const timerBarFill = document.getElementById("timerBarFill");
 const timerStatus = document.getElementById("timerStatus");
 const timerStartBtn = document.getElementById("timerStartBtn");
 const timerPauseBtn = document.getElementById("timerPauseBtn");
-const timerResetBtn = document.getElementById("timerResetBtn");
+const timerEndBtn = document.getElementById("timerEndBtn");
 const studyLogLabel = document.getElementById("studyLogLabel");
+const subjectStudyLog = document.getElementById("subjectStudyLog");
 
 const planForm = document.getElementById("planForm");
 const subjectInput = document.getElementById("subjectInput");
@@ -124,7 +125,7 @@ function loadState() {
     return {
       examDate: parsed.examDate || getTodayString(7),
       theme: parsed.theme === "dark" ? "dark" : "light",
-      focusedMinutes: Number(parsed.focusedMinutes) || 0,
+      subjectStudySeconds: (parsed.subjectStudySeconds && typeof parsed.subjectStudySeconds === "object") ? parsed.subjectStudySeconds : {},
       plans: parsed.plans
     };
   } catch (e) {
@@ -202,15 +203,68 @@ function renderProgress() {
   progressPercent.textContent = percent + "%";
   progressFill.style.width = percent + "%";
   totalGoalLabel.textContent = "총 목표 시간: " + totalMinutes + "분";
-  studyLogLabel.textContent = "누적 집중 시간: " + state.focusedMinutes + "분";
+}
+
+function formatHMS(totalSec) {
+  const hrs = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+  const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+  const secs = String(totalSec % 60).padStart(2, "0");
+  return hrs + ":" + mins + ":" + secs;
+}
+
+function formatKoreanDuration(totalSec) {
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (hrs > 0) return hrs + "시간 " + mins + "분 " + secs + "초";
+  return mins + "분 " + secs + "초";
+}
+
+function getTimerSubjects() {
+  const list = [];
+  for (let i = 0; i < state.plans.length; i++) {
+    const s = state.plans[i].subject;
+    if (s && list.indexOf(s) === -1) list.push(s);
+  }
+  const loggedKeys = Object.keys(state.subjectStudySeconds || {});
+  for (let i = 0; i < loggedKeys.length; i++) {
+    if (loggedKeys[i] && list.indexOf(loggedKeys[i]) === -1) list.push(loggedKeys[i]);
+  }
+  if (list.length === 0) list.push("자율 학습");
+  return list;
+}
+
+function renderTimerSubjects() {
+  const subjects = getTimerSubjects();
+  if (!selectedTimerSubject || subjects.indexOf(selectedTimerSubject) === -1) {
+    selectedTimerSubject = subjects[0];
+  }
+  let html = "";
+  for (let i = 0; i < subjects.length; i++) {
+    const s = subjects[i];
+    const sel = s === selectedTimerSubject ? " selected" : "";
+    html += '<option value="' + escapeHtml(s) + '"' + sel + '>' + escapeHtml(s) + '</option>';
+  }
+  timerSubjectSelect.innerHTML = html;
 }
 
 function renderTimer() {
-  const min = String(Math.floor(remainingSeconds / 60)).padStart(2, "0");
-  const sec = String(remainingSeconds % 60).padStart(2, "0");
-  timerDisplay.textContent = min + ":" + sec;
-  const ratio = (remainingSeconds / POMODORO_SECONDS) * 100;
-  timerBarFill.style.width = ratio + "%";
+  renderTimerSubjects();
+  timerDisplay.textContent = formatHMS(sessionSeconds);
+
+  let totalSec = 0;
+  const keys = Object.keys(state.subjectStudySeconds || {});
+  let logHtml = "";
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    const sec = Number(state.subjectStudySeconds[k]) || 0;
+    if (sec > 0) {
+      totalSec += sec;
+      logHtml += '<span class="timer-log-chip">' + escapeHtml(k) + ' · ' + formatKoreanDuration(sec) + '</span>';
+    }
+  }
+  studyLogLabel.textContent = "총 누적 공부 시간: " + formatKoreanDuration(totalSec);
+  subjectStudyLog.innerHTML = logHtml;
 }
 
 function getPriorityLabel(priority) {
@@ -427,6 +481,7 @@ planForm.addEventListener("submit", function (e) {
   renderProgress();
   renderPlans();
   renderCalendar();
+  renderTimer();
 
   subjectInput.value = "";
   contentInput.value = "";
@@ -523,24 +578,24 @@ calendarGrid.addEventListener("click", function (e) {
   renderCalendar();
 });
 
+timerSubjectSelect.addEventListener("change", function () {
+  if (timerId !== null) {
+    clearInterval(timerId);
+    timerId = null;
+    timerStatus.textContent = "대기 중";
+  }
+  selectedTimerSubject = timerSubjectSelect.value;
+  sessionSeconds = 0;
+  renderTimer();
+});
+
 timerStartBtn.addEventListener("click", function () {
   if (timerId !== null) return;
-  timerStatus.textContent = "집중 중";
+  selectedTimerSubject = timerSubjectSelect.value || getTimerSubjects()[0];
+  timerStatus.textContent = selectedTimerSubject + " 공부 중";
   timerId = setInterval(function () {
-    remainingSeconds--;
-    renderTimer();
-
-    if (remainingSeconds <= 0) {
-      clearInterval(timerId);
-      timerId = null;
-      remainingSeconds = POMODORO_SECONDS;
-      state.focusedMinutes += 25;
-      saveState();
-      renderProgress();
-      renderTimer();
-      timerStatus.textContent = "완료";
-      showToast("25분 집중 완료. 누적 시간에 추가되었습니다.");
-    }
+    sessionSeconds++;
+    timerDisplay.textContent = formatHMS(sessionSeconds);
   }, 1000);
 });
 
@@ -552,14 +607,25 @@ timerPauseBtn.addEventListener("click", function () {
   }
 });
 
-timerResetBtn.addEventListener("click", function () {
+timerEndBtn.addEventListener("click", function () {
   if (timerId !== null) {
     clearInterval(timerId);
     timerId = null;
   }
-  remainingSeconds = POMODORO_SECONDS;
-  timerStatus.textContent = "대기 중";
+  if (sessionSeconds <= 0) {
+    timerStatus.textContent = "대기 중";
+    showToast("저장할 공부 시간이 없습니다.");
+    return;
+  }
+  const subject = selectedTimerSubject || timerSubjectSelect.value || getTimerSubjects()[0];
+  const prevSec = Number(state.subjectStudySeconds[subject]) || 0;
+  state.subjectStudySeconds[subject] = prevSec + sessionSeconds;
+  const savedText = formatKoreanDuration(sessionSeconds);
+  sessionSeconds = 0;
+  saveState();
+  timerStatus.textContent = "저장 완료";
   renderTimer();
+  showToast(subject + " 공부 시간(" + savedText + ")이 저장되었습니다.");
 });
 
 exportBtn.addEventListener("click", function () {
@@ -594,7 +660,7 @@ importFileInput.addEventListener("change", function (e) {
       state = {
         examDate: parsed.examDate || getTodayString(7),
         theme: parsed.theme === "dark" ? "dark" : "light",
-        focusedMinutes: Number(parsed.focusedMinutes) || 0,
+        subjectStudySeconds: (parsed.subjectStudySeconds && typeof parsed.subjectStudySeconds === "object") ? parsed.subjectStudySeconds : {},
         plans: parsed.plans
       };
       saveState();
