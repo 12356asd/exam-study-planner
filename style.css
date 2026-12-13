@@ -772,3 +772,42 @@ select {
     padding: 5px;
   }
 }
+
+.timer-subject-row {
+  margin-bottom: 10px;
+}
+
+.timer-subject-select {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background-color: var(--surface-subtle);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.timer-subject-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.timer-subject-log {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.timer-log-chip {
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 2px;
+  background-color: var(--surface-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
