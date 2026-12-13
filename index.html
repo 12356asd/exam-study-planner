@@ -47,19 +47,20 @@
 
       <div class="card">
         <div class="card-label">
-          <span>뽀모도로 타이머 (25분)</span>
+          <span>과목별 공부 타이머</span>
           <span class="meta-tag" id="timerStatus">대기 중</span>
         </div>
-        <div class="timer-display" id="timerDisplay">25:00</div>
-        <div class="timer-bar-track">
-          <div class="timer-bar-fill" id="timerBarFill"></div>
+        <div class="timer-subject-row">
+          <select id="timerSubjectSelect" class="timer-subject-select" aria-label="공부할 과목 선택"></select>
         </div>
+        <div class="timer-display" id="timerDisplay">00:00:00</div>
         <div class="timer-controls">
           <button type="button" class="btn btn-primary" id="timerStartBtn">시작</button>
           <button type="button" class="btn" id="timerPauseBtn">일시정지</button>
-          <button type="button" class="btn" id="timerResetBtn">초기화</button>
+          <button type="button" class="btn" id="timerEndBtn">종료</button>
         </div>
-        <div class="sub-text" id="studyLogLabel">누적 집중 시간: 0분</div>
+        <div class="sub-text" id="studyLogLabel">총 누적 공부 시간: 0분 0초</div>
+        <div class="timer-subject-log" id="subjectStudyLog"></div>
       </div>
     </section>
 
